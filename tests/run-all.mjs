@@ -31,6 +31,7 @@ const files = [
   'test-dimension.mjs', 'test-broken-python.mjs', 'test-childenv-embhealth.mjs', 'test-log-false-positive.mjs', 'test-bank-scope-migration.mjs', 'test-setup-durable.mjs',
   'test-engineering-memory.mjs',
   'test-llm-fallback.mjs',
+  'test-recall-split.mjs',
   'test-integration.mjs',
   'test-e2e-banks.mjs'
 ]

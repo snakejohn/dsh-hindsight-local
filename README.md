@@ -63,7 +63,7 @@ flowchart LR
 ## 🧰 准备工作
 
 - **dsh**：一个带插件管理器（左侧「Plugins」→「+ Add plugin」）的 DeepSeek Harness。
-  已测试 dsh 0.2.2-rc.1、0.2.2-rc.5、0.2.3-alpha.2（0.2.3-alpha.2 需要 Node.js ≥ 24.22.3）。
+  已测试 dsh 0.2.2-rc.1、0.2.2-rc.3、0.2.2-rc.5、0.2.3-alpha.2（0.2.3-alpha.2 需要 Node.js ≥ 24.22.3；0.2.3-alpha.1 的安装包本身启动不了，请跳过）。
 - **硅基流动密钥**：去 <https://cloud.siliconflow.cn> 注册，新用户有免费额度。在「API 密钥 → 新建密钥」复制 `sk-` 开头的那串字符。步骤截图见 [使用文档](docs/使用文档.md)。
 - **系统**：Linux 已完整实测；Windows / macOS 的代码路径已写好，但**还没有真机验证**。
 - **内存**：本地服务在 Linux 上实测约占 540 MB。
