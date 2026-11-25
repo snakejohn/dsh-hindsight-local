@@ -19,7 +19,6 @@
  * Failure policy: every step is wrapped. If Hindsight is missing, slow, rate-limited or
  * broken, the plugin logs one warning and DSH behaves exactly as it would without it.
  */
-import { probeLlmReachable } from './lib/llmprobe.js'
 import { createRuntime } from './lib/runtime.js'
 import { errorMessage } from './lib/log.js'
 import { buildConfigSchema, loadSchemastery, plainConfig } from './lib/schema.js'
@@ -27,7 +26,9 @@ import { ROUTE_PATH, createRpcHandler, serveRpc } from './lib/rpc.js'
 import { resolveDshDefaultLlm } from './lib/host.js'
 import { requestReinstall } from './lib/lifecycle.js'
 import { retainEnv, setupEnv } from './lib/config.js'
-import { syncDotenv, writeDotenvKeys, inlineKeys } from './lib/dotenv.js'
+import { syncDotenv, writeDotenvKeys, inlineKeys, readDotenv } from './lib/dotenv.js'
+import { decideFollowLlm, followSignature, llmSuspect } from './lib/llmfollow.js'
+import { probeLlmUsable } from './lib/host.js'
 
 export const name = 'dsh-hindsight-memory'
 /**
@@ -119,8 +120,10 @@ function startGeneration(ctx, rawConfig, reason) {
 
 /**
  * Extraction LLM for a server this plugin launches (setup=local):
- * - follow (default): dsh's default model via official services (lib/host.js); a missing key
- *   falls back to provider "none" (raw chunks only) and the panel says so;
+ * - follow (default): dsh's default model via official services (lib/host.js), checked with one
+ *   tiny request; when it cannot be used (no key, DeepSeek account sign-in, revoked key, no
+ *   balance, model gone) the free SiliconFlow model takes over (lib/llmfollow.js), else raw
+ *   chunks only; the panel says which;
  * - custom: the llm.* fields; none: no extraction.
  * An attached server keeps its own LLM settings: nothing can be injected into it.
  */
@@ -135,26 +138,27 @@ async function applyLlmMode(ctx, runtime, config) {
     runtime.llmStatus = { mode: 'custom', effective: llm.provider ? `${llm.provider}/${llm.model}` : 'none', fallback: !llm.provider }
     return
   }
-  const r = await resolveDshDefaultLlm(ctx).catch((error) => ({ ok: false, reason: errorMessage(error) }))
-  runtime.followSignature = r.llm ? `${r.llm.provider}|${r.llm.base_url}|${r.llm.model}|${r.keyRef}|${r.ok}` : `none|${r.reason}`
-  if (r.ok) {
-    // A loopback gateway only dsh can use (Tauri: cline-pass on 127.0.0.1) would make every
-    // async retain fail extraction in Hindsight; fall back to raw chunks and say so instead.
-    // Warn only: a relay that refuses under load (ClinePass 429s seen as "Connection error")
-    // recovers, so falling back to raw chunks would lose extraction for good. Throttling +
-    // retries (lib/ops.js, 同时处理数) handle the transient case.
-    const probe = await probeLlmReachable(r.llm.base_url, { fetchImpl: runtime.fetchImpl })
-    if (!probe.ok) r.warning = probe.reason
-  }
-  if (r.ok) {
-    Object.assign(llm, { provider: r.llm.provider, base_url: r.llm.base_url, model: r.llm.model, api_key: r.llm.api_key })
-    runtime.llmStatus = { mode: 'follow', effective: `${r.llm.provider}/${r.llm.model}`, dshProvider: r.dshProvider, keyRef: r.keyRef, keySource: r.keySource, warning: r.warning || '' }
-    if (r.warning) runtime.logger.warn(`extraction LLM: ${r.warning}`)
+  // Only a server this plugin launches uses the result: an attached one (setup=existing, e.g.
+  // a headless run per task) skips the network checks.
+  const launches = config.setup === 'local' || config.service?.mode === 'local'
+  const skip = async () => ({ ok: true, skipped: true })
+  const d = await decideFollowLlm(ctx, config, { fetchImpl: runtime.fetchImpl, dotenv: safeReadDotenv(), ...(launches ? {} : { probe: skip, reach: skip }) })
+  runtime.followSignature = d.signature
+  runtime.llmStatus = d.status
+  if (d.llm) Object.assign(llm, d.llm)
+  else Object.assign(llm, { provider: '', api_key: '' })
+  const s = d.status
+  if (!s.fallback) {
+    if (s.warning) runtime.logger.warn(`extraction LLM: ${s.warning}`)
+  } else if (s.fallbackTo === 'siliconflow') {
+    runtime.logger.warn(`extraction LLM: dsh default model unusable (${s.reason}); using SiliconFlow free model ${s.fallbackModel} (key from ${s.fallbackKeySource})`)
   } else {
-    Object.assign(llm, { provider: '', api_key: '' })
-    runtime.llmStatus = { mode: 'follow', effective: 'none', fallback: true, reason: r.reason, suggested: r.llm ? { provider: r.llm.provider, base_url: r.llm.base_url, model: r.llm.model } : null, keyRef: r.keyRef }
-    runtime.logger.info(`extraction LLM: cannot follow dsh default model (${r.reason}); using "none" (raw chunks only)`)
+    runtime.logger.info(`extraction LLM: cannot follow dsh default model (${s.reason})${s.fallbackError ? `; ${s.fallbackError}` : ''}; using "none" (raw chunks only)`)
   }
+}
+
+function safeReadDotenv() {
+  try { return readDotenv() } catch { return {} }
 }
 
 /** `/memory-retain [all|status]` — TUI equivalent of the panel's "retain now" button. */
@@ -220,16 +224,48 @@ export function apply(ctx, rawConfig = {}) {
   })
   try { registerCommand(ctx, getCurrent) } catch { /* no commands service */ }
 
-  // Follow dsh's default model: relaunch the local server when the selection changes.
+  // Follow dsh's default model: relaunch the local server when the selection changes, when a
+  // model that was unusable works again (re-checked every 10 minutes), or when extraction
+  // starts failing with an auth/balance/model error (re-checked at most every 5 minutes).
+  let lastRecheck = Date.now()
+  let lastSuspect = 0
+  const recheckUsable = async (why) => {
+    const { runtime, config } = current
+    const r = await resolveDshDefaultLlm(ctx).catch(() => null)
+    if (!r?.ok) return
+    const u = await probeLlmUsable(r.llm, { fetchImpl: runtime.fetchImpl }).catch(() => ({ ok: true }))
+    const usingDsh = !runtime.llmStatus?.fallback
+    if (u.ok !== usingDsh && config.llm.mode === 'follow') {
+      runtime.logger.info(`dsh default model ${u.ok ? 'works again' : `is unusable (${u.reason})`} (${why}): restarting local Hindsight with the ${u.ok ? 'dsh' : 'fallback'} extraction LLM`)
+      void reload({ restart: true })
+    }
+  }
+  const attachSuspect = () => {
+    const rt = current?.runtime
+    if (!rt || rt.onOpFailed) return
+    rt.onOpFailed = (op) => {
+      const { runtime, config } = current
+      if (runtime !== rt || config.setup !== 'local' || config.llm.mode !== 'follow' || rt.llmStatus?.fallback) return
+      if (!llmSuspect(op?.error) || Date.now() - lastSuspect < 5 * 60000) return
+      lastSuspect = Date.now()
+      void recheckUsable('extraction failed')
+    }
+  }
   const followTimer = setInterval(async () => {
+    attachSuspect()
     const { runtime, config } = current
     if (config.setup !== 'local' || config.llm.mode !== 'follow' || runtime.followSignature === undefined) return
     const r = await resolveDshDefaultLlm(ctx).catch(() => null)
     if (!r) return
-    const sig = r.llm ? `${r.llm.provider}|${r.llm.base_url}|${r.llm.model}|${r.keyRef}|${r.ok}` : `none|${r.reason}`
-    if (sig !== runtime.followSignature) {
+    if (followSignature(r) !== runtime.followSignature) {
       runtime.logger.info('dsh default model changed: restarting local Hindsight with the new extraction LLM')
-      void reload()
+      void reload({ restart: true })
+      return
+    }
+    const k = runtime.llmStatus?.kind
+    if (runtime.llmStatus?.fallback && r.ok && ['auth', 'balance', 'model', 'unreachable'].includes(k) && Date.now() - lastRecheck > 10 * 60000) {
+      lastRecheck = Date.now()
+      await recheckUsable('periodic check')
     }
   }, 30000)
   followTimer.unref?.()

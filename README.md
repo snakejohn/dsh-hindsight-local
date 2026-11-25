@@ -63,6 +63,7 @@ flowchart LR
 ## 🧰 准备工作
 
 - **dsh**：一个带插件管理器（左侧「Plugins」→「+ Add plugin」）的 DeepSeek Harness。
+  已测试 dsh 0.2.2-rc.1、0.2.2-rc.5、0.2.3-alpha.2（0.2.3-alpha.2 需要 Node.js ≥ 24.22.3）。
 - **硅基流动密钥**：去 <https://cloud.siliconflow.cn> 注册，新用户有免费额度。在「API 密钥 → 新建密钥」复制 `sk-` 开头的那串字符。步骤截图见 [使用文档](docs/使用文档.md)。
 - **系统**：Linux 已完整实测；Windows / macOS 的代码路径已写好，但**还没有真机验证**。
 - **内存**：本地服务在 Linux 上实测约占 540 MB。
@@ -94,7 +95,7 @@ https://github.com/snakejohn/dsh-hindsight-local
 
 | 用途 | 默认 | 说明 |
 |---|---|---|
-| 整理记忆（LLM） | **跟随 dsh 的默认模型** | 也可以改成自定义，例如硅基流动的 `XingChenAGI/Xing4.0-29B`（预设），或 DeepSeek（`https://api.deepseek.com`）；选「不整理」时只保存原话。 |
+| 整理记忆（LLM） | **跟随 dsh 的默认模型** | dsh 的模型用不了（DeepSeek 账号登录没有 API Key、密钥失效、余额不足、模型不存在）时，自动改用硅基流动的免费模型 `Qwen/Qwen2.5-7B-Instruct`（用同一个硅基流动密钥，恢复后自动换回）。也可以改成自定义，例如硅基流动的 `XingChenAGI/Xing4.0-29B`（预设），或 DeepSeek（`https://api.deepseek.com`）；选「不整理」时只保存原话。 |
 | 理解文字（Embedding） | `BAAI/bge-m3`（硅基流动） | 1024 维 |
 | 排序（Reranker） | `BAAI/bge-reranker-v2-m3`（硅基流动） | 留空时退回到纯排名融合（rrf），不调用模型 |
 

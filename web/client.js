@@ -40,10 +40,10 @@ window.__ModuleLoader__.load({
       importQ: "要导入以前的对话吗？", importText: "装好后只会自动记住新的聊天。以前的对话可以在下面「现在就记住」里选一个工作区或单个对话导入：会一段一段慢慢整理，已经记过的不会重复。", importGo: "去选择", importNo: "不用了", pickOne: "选择单个对话", pickHide: "收起", retainPicked: "记住选中的对话", recorded: "已记过", noSessions: "没有找到对话", retainNow: "现在就记住", retainSel: "记住这个工作区的对话", retainAll: "记住全部对话（不含已归档）", retainHint: "已经记住过的内容不会重复记。", running: "进行中", done: "完成",
       other: "其他", sideCard: "侧栏显示状态卡片", sideCardH: "左下角的记忆状态卡片；关掉后不显示，记忆照常工作。", rcTitle: "记住哪些内容", rcFoot: "只影响以后新记的内容，已经记住的不会改。设置同时保存在插件目录的 .env 里。", rcUser: "我说的话", rcUserH: "你发给 AI 的消息。", rcAsst: "AI 的回复", rcAsstH: "AI 回给你的正文。", rcTool: "工具调用内容", rcToolH: "AI 读文件、搜网页等工具的输入和结果，通常又长又杂，默认不记。", rcToolMax: "每条工具内容最多保留几个字", rcReason: "AI 的思考过程", rcReasonH: "模型的推理草稿，会截断后再记，默认不记。", rcSys: "系统提示", rcSysH: "角色设定等系统提示，只在它变化时记一次，默认不记。", rcArch: "已归档的对话", rcArchH: "打开后，归档的对话也会被记住和导入。", rcSub: "子代理的对话", rcSubH: "AI 自己派出去干活的子任务对话，默认不记。", rcMin: "最短字数", rcMinH: "一轮对话太短就不记（默认 24，中文一个字算 2）。", rcInj: "插件自己插入的记忆", rcInjH: "回忆时插进对话的记忆块永远不会再被记一遍，否则会越记越多、自己重复自己。", rcAlwaysOff: "永远不记", recall: "聊天时自动回忆", retain: "自动记住对话", backfill: "启动时把以前的对话也记住", timezone: "时区", topN: "每次最多回忆几条",
       health: "记忆服务", state: "状态", version: "版本", openCp: "打开官方管理后台", banks: "记忆库", memories: "条记忆", docs: "段对话",
-      feedback: "反馈问题", exportLogs: "导出日志", exported: "已导出（密钥已隐藏）：", openIssue: "去提问题 ↗", feedbackFoot: "遇到问题：先点「导出日志」，再点「去提问题」，把导出的文件拖进问题表单。导出时会自动隐藏密钥，上传前也请再看一眼。", job: "记住进度", pendingTip: "已交给记忆服务、还在整理中（需要整理记忆的模型能连上）", failedTip: "整理失败的条数：多半是整理记忆的模型连不上或密钥无效，详情见记忆服务日志（hindsight.log）", jobTip: "已提交：交给记忆服务的对话 · 完成：真的整理好写进记忆库 · 处理中：排队或正在整理 · 失败：整理没成功（会自动重试） · ↷ 跳过（已记过/子任务） · 🗄 已归档", submitted: "已提交", opsDone: "完成", opsProc: "处理中", opsFail: "失败", retryFailed: "重试失败项", retrying: "已重新排队 {n} 项", dataDir: "数据目录", dataDirPh: "留空＝自动", dataDirHint: "记忆服务的程序、数据库和模型缓存放在这里。留空会自动选择：Windows 用户名含中文时改放到 C:\\Users\\Public\\dsh-hindsight。自己填写时请用纯英文路径（例如 D:\\dsh-hindsight），改完后重新部署。换目录后用的是新目录里的数据库（新目录是空的就从零开始记），原来的记忆留在旧目录里不会删除，改回原目录就能继续用。", conc: "同时处理数", concHint: "同时整理几段对话（1-4）。免费模型或中转服务请保持 1，否则容易被限流。", recent: "最近记住的", failures: "没记住的", empty: "暂无", browse: "看看记住了什么", browseSum: "共 {n} 条记忆，{b} 个记忆库", browseOpen: "展开看看", collapse: "收起", loadMore: "加载更多", shownOf: "已显示 {a} / {b} 条", hideMem: "隐藏内容", tapShow: "点一下显示", search: "搜索记忆", llmFallback: "整理记忆的模型暂时不可用，目前只保存原话",
+      feedback: "反馈问题", exportLogs: "导出日志", exported: "已导出（密钥已隐藏）：", openIssue: "去提问题 ↗", feedbackFoot: "遇到问题：先点「导出日志」，再点「去提问题」，把导出的文件拖进问题表单。导出时会自动隐藏密钥，上传前也请再看一眼。", job: "记住进度", pendingTip: "已交给记忆服务、还在整理中（需要整理记忆的模型能连上）", failedTip: "整理失败的条数：多半是整理记忆的模型连不上或密钥无效，详情见记忆服务日志（hindsight.log）", jobTip: "已提交：交给记忆服务的对话 · 完成：真的整理好写进记忆库 · 处理中：排队或正在整理 · 失败：整理没成功（会自动重试） · ↷ 跳过（已记过/子任务） · 🗄 已归档", submitted: "已提交", opsDone: "完成", opsProc: "处理中", opsFail: "失败", retryFailed: "重试失败项", retrying: "已重新排队 {n} 项", dataDir: "数据目录", dataDirPh: "留空＝自动", dataDirHint: "记忆服务的程序、数据库和模型缓存放在这里。留空会自动选择：Windows 用户名含中文时改放到 C:\\Users\\Public\\dsh-hindsight。自己填写时请用纯英文路径（例如 D:\\dsh-hindsight），改完后重新部署。换目录后用的是新目录里的数据库（新目录是空的就从零开始记），原来的记忆留在旧目录里不会删除，改回原目录就能继续用。", conc: "同时处理数", concHint: "同时整理几段对话（1-4）。免费模型或中转服务请保持 1，否则容易被限流。", recent: "最近记住的", failures: "没记住的", empty: "暂无", browse: "看看记住了什么", browseSum: "共 {n} 条记忆，{b} 个记忆库", browseOpen: "展开看看", collapse: "收起", loadMore: "加载更多", shownOf: "已显示 {a} / {b} 条", hideMem: "隐藏内容", tapShow: "点一下显示", search: "搜索记忆", llmFallback: "整理记忆的模型暂时不可用，目前只保存原话", llmFallbackSf: "dsh 的模型用不了，已临时改用硅基流动的免费模型 {m} 整理记忆", fbLabel: "dsh 的模型用不了时", fbSf: "改用硅基流动免费模型", fbNone: "只保存原话", fbUsing: "dsh 的模型现在用不了（{r}），已改用硅基流动的免费模型 {m} 整理记忆，密钥用插件里已有的硅基流动密钥。dsh 的模型恢复后会自动换回来。", fbNoKey: "dsh 的模型现在用不了（{r}）", fbFoot: "dsh 的模型没有 API Key（比如用 DeepSeek 账号登录）、密钥失效、余额不足或模型不存在时，改用硅基流动的免费模型 {m}，用「理解文字的模型」那个硅基流动密钥，不额外收费。",
       loading: "正在读取配置…", unavailable: "设置页面没有加载出来，请重启 dsh 再试。", noRpc: "插件还没连上，请稍等或重启 dsh",
       sLlm: "整理记忆的模型", sLlmTip: "它负责把聊天内容整理成一条条好找的记忆。默认和 dsh 用同一个模型，不用另外设置。",
-      sLlmOk: "和 dsh 用同一个模型 ✓", sLlmNeed: "默认用 dsh 正在用的 {m}。插件拿不到 dsh 保存的密钥，请把这个模型的密钥也粘贴一次（不填也能用，只是先只保存原话、不做整理）。", sLlmPh: "粘贴 dsh 模型的密钥（可选）",
+      sLlmOk: "和 dsh 用同一个模型 ✓", sLlmNeed: "默认用 dsh 正在用的 {m}，但插件借不到它的密钥。可以把这个模型的密钥粘贴一次；不填也能用：会改用硅基流动的免费模型（用上面同一个密钥）整理记忆。", sLlmPh: "粘贴 dsh 模型的密钥（可选）",
       sTitle: "三步开始使用", s1: "① 选服务商", s2: "② 粘贴密钥", s3: "③ 一键开始", sfName: "硅基流动（推荐，新用户有免费额度）",
       s2help: "到 cloud.siliconflow.cn 注册登录 → 左侧「API 密钥」→「新建密钥」→ 复制 sk- 开头的一串字，粘贴到这里。「理解文字」和「排序」两个模型共用这一个密钥。",
       keyPh: "粘贴 sk- 开头的密钥", keyChecking: "正在检查密钥…", keyOk: "密钥可以用 ✓", keySaved: "已保存过密钥（重新粘贴可替换）",
@@ -579,7 +579,7 @@ background:radial-gradient(120% 80% at 0% 0%,rgba(10,132,255,.14),transparent 60
           o.controlPlaneUrl ? h(Row, { label: "官方管理后台" }, h("a", { href: o.controlPlaneUrl, target: "_blank", rel: "noreferrer" }, t("openCp") + " ↗")) : null,
           o.lastError ? h("div", { className: "row sub", style: { color: o.setup === "unset" && !o.ready ? undefined : "var(--hs-red)" } }, o.lastError) : null),
         o.setup === "local" || o.deploy && o.deploy.startedAt ? h(Deploy, { t, api, d: o.deploy || {}, refresh: ov.reload }) : null,
-        llm.fallback ? h("div", { className: "warnbox" }, "⚠︎ " + t("llmFallback") + (llm.reason ? "（" + llm.reason + "）" : "")) : null,
+        llm.fallback ? h("div", { className: "warnbox" }, "⚠︎ " + (llm.fallbackTo === "siliconflow" ? t("llmFallbackSf").replace("{m}", llm.fallbackModel || "") : t("llmFallback")) + (llm.reason ? "（" + llm.reason + (llm.fallbackError ? "；" + llm.fallbackError : "") + "）" : "")) : null,
         h(Group, { title: t("banks") },
           bl.length ? bl.map((b) => h("div", { className: "row", key: b.id, style: { cursor: "pointer" }, onClick: () => setBank(b.id) },
             h("span", { className: "lbl" }, b.name && b.name !== b.id ? h(React.Fragment, null, b.name, h("span", { className: "sub mono", style: { display: "block", fontSize: 11, opacity: .6 } }, b.id)) : h("span", { className: "mono" }, b.id)),
@@ -750,6 +750,8 @@ background:radial-gradient(120% 80% at 0% 0%,rgba(10,132,255,.14),transparent 60
           llmMode === "follow" ? h("div", { className: "row col" },
             h("span", { className: "lbl" }, t("sLlm"), " ", h(Q, { tip: t("sLlmTip") })),
             !dl ? h("div", { className: "sub" }, t("loading"))
+              : dl.ok && dl.effective && dl.effective.fallback && dl.effective.fallbackTo === "siliconflow" ? h("div", { className: "warnbox" }, t("fbUsing").replace("{r}", dl.effective.reason || dl.reason || "").replace("{m}", dl.effective.model || (dl.fallback && dl.fallback.model) || ""))
+              : dl.effective && dl.effective.fallback && dl.ok ? h("div", { className: "warnbox" }, t("fbNoKey").replace("{r}", dl.effective.reason || "") + (dl.effective.error ? "；" + dl.effective.error : "") + "，" + t("followNoKey").replace(/^dsh 的模型还没有密钥，所以/, ""))
               : dl.ok ? h("div", { className: "okbox" }, t("sLlmOk") + (dl.llm ? "：" + dl.llm.model : "") + " · " + t("keyUseDsh"))
               : h(React.Fragment, null,
                 h("div", { className: "sub" }, t("sLlmNeed").replace("{m}", dl.llm ? dl.llm.model + "（" + (hostOf(dl.llm.base_url) || dl.llm.provider) + "）" : "dsh 默认模型")),
@@ -912,7 +914,16 @@ background:radial-gradient(120% 80% at 0% 0%,rgba(10,132,255,.14),transparent 60
               h(Row, { label: t("followOk") }, h("span", { className: "mono" }, dl.llm ? dl.llm.provider + " · " + dl.llm.model : "—")),
               dl.llm ? h(Row, { label: t("baseUrl") }, h("span", { className: "mono" }, dl.llm.base_url)) : null,
               h(Row, { label: t("followInfo") }, h("span", { className: "pill " + (dl.ok ? "ok" : "warn") }, dl.ok ? (dl.keyRef + " · " + dl.keySource) : (dl.keyRef || "—")))) : null,
-            llmMode === "follow" && dl && !dl.ok ? h("div", { className: "row sub", style: { color: "var(--hs-orange)" } }, t("followNoKey") + (dl.reason ? "（" + dl.reason + "）" : "")) : null),
+            llmMode === "follow" ? h(Row, { label: t("fbLabel") }, h(Seg, { label: t("fbLabel"), value: cur(["llm", "fallback"]) || "siliconflow", onChange: set(["llm", "fallback"]), options: [{ value: "siliconflow", label: t("fbSf") }, { value: "none", label: t("fbNone") }] })) : null,
+            llmMode === "follow" && dl ? (() => {
+              const ef = dl.effective;
+              const fbModel = (dl.fallback && dl.fallback.model) || "Qwen/Qwen2.5-7B-Instruct";
+              const why = (ef && ef.reason) || dl.reason || "";
+              if (ef && ef.fallback && ef.fallbackTo === "siliconflow") return h("div", { className: "row sub", style: { color: "var(--hs-orange)" } }, t("fbUsing").replace("{r}", why).replace("{m}", ef.model || fbModel));
+              if (ef && ef.fallback) return h("div", { className: "row sub", style: { color: "var(--hs-orange)" } }, t("fbNoKey").replace("{r}", why) + (ef.error ? "；" + ef.error : "") + "，" + t("followNoKey").replace(/^dsh 的模型还没有密钥，所以/, ""));
+              if (!dl.ok) return h("div", { className: "row sub", style: { color: "var(--hs-orange)" } }, (cur(["llm", "fallback"]) || "siliconflow") === "none" ? t("followNoKey") + (dl.reason ? "（" + dl.reason + "）" : "") : t("fbNoKey").replace("{r}", dl.reason || "") + "，" + t("fbFoot").replace("{m}", fbModel).replace(/^dsh 的模型没有 API Key（比如用 DeepSeek 账号登录）、密钥失效、余额不足或模型不存在时，/, ""));
+              return (cur(["llm", "fallback"]) || "siliconflow") === "siliconflow" ? h("div", { className: "row sub" }, t("fbFoot").replace("{m}", fbModel)) : null;
+            })() : null),
         h(Group, { title: t("bank") },
           null),
         h(Workspaces, { t, api, mapping, setMapping: set(["bank", "workspace_bank_mapping"]), bankOptions, askNewBank, remoteBanks, remoteNames, joinable }),

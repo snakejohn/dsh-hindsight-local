@@ -30,6 +30,7 @@ const files = [
   'test-v011.mjs', 'test-v012.mjs', 'test-llmprobe.mjs', 'test-v013.mjs', 'test-logfiles.mjs', 'test-banknames.mjs', 'test-retain-content.mjs', 'test-v014.mjs',
   'test-dimension.mjs', 'test-broken-python.mjs', 'test-childenv-embhealth.mjs', 'test-log-false-positive.mjs', 'test-bank-scope-migration.mjs', 'test-setup-durable.mjs',
   'test-engineering-memory.mjs',
+  'test-llm-fallback.mjs',
   'test-integration.mjs',
   'test-e2e-banks.mjs'
 ]
@@ -38,6 +39,9 @@ function runOne(file) {
   return new Promise((resolve) => {
     // Keep the plugin.env backup (lib/dotenv.js) out of the real home during tests.
     const env = { ...process.env, DSH_HINDSIGHT_ENV_BACKUP: join(mkdtempBackup(join(tmpdirBackup(), 'hs-envbak-')), 'plugin.env') }
+    // Hermetic: real provider keys in the developer's shell must not reach tests (the follow-dsh
+    // fallback would otherwise find SILICONFLOW_API_KEY and probe the real API).
+    for (const k of ['SILICONFLOW_API_KEY', 'DEEPSEEK_API_KEY', 'TEST_LLM_API_KEY', 'TEST_LLM_BASE_URL', 'OPENAI_API_KEY']) delete env[k]
     const child = spawn(process.execPath, [join(here, file)], { stdio: ['ignore', 'pipe', 'pipe'], env })
     let out = ''
     child.stdout.on('data', (chunk) => {
