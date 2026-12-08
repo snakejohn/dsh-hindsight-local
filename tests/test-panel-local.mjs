@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { resolveConfig } from '../lib/config.js'
+import { resolveConfig, serviceEnv as svcEnv } from '../lib/config.js'
 import { planLocal, localEnv, localVariant, localProblems, pythonCandidates, venvPaths } from '../lib/local.js'
 import { buildConfigSchema, loadSchemastery, plainConfig } from '../lib/schema.js'
 // Point at a dsh checkout's built schemastery when one is around (DSH_REPO, default ../dsh).
@@ -33,10 +33,11 @@ await ok('setup unknown -> unset with warning; default is unset', () => {
   const r = resolveConfig({ setup: 'x' }, { env: {} }); assert.equal(r.config.setup, 'unset'); assert.ok(r.warnings.length)
 })
 await ok('variant: slim with remote embedding, full with local models', () => {
-  assert.equal(localVariant(cfg({ embedding: { provider: 'openai' } })), 'slim')
-  assert.equal(localVariant(cfg({ embedding: { provider: '' } })), 'slim') // unset embedding: preflight blocks instead of a 2 GB full install
+  assert.equal(localVariant(cfg({ embedding: { provider: 'openai' }, reranker: { provider: 'rrf' } })), 'slim')
+  assert.equal(localVariant(cfg({ embedding: { provider: '' }, reranker: { provider: 'rrf' } })), 'slim') // unset embedding: preflight blocks instead of a 2 GB full install
   assert.equal(localVariant(cfg({ embedding: { provider: 'local' } })), 'full')
   assert.equal(localVariant(cfg({ embedding: { provider: 'openai' }, reranker: { provider: 'flashrank' } })), 'full')
+  assert.equal(localVariant(cfg({ embedding: { provider: 'openai' } })), 'full') // default reranker=local needs the full package
   assert.equal(localVariant(cfg({ embedding: { provider: '' }, service: { local: { variant: 'slim' } } })), 'slim')
 })
 await ok('local env: pg0, rrf reranker and llm none when empty on slim', () => {
@@ -57,22 +58,29 @@ await ok('windows python candidates and venv layout', () => {
   assert.match(venvPaths('/v', 'linux').server, /bin\/hindsight-api$/)
 })
 await ok('plan: venv first with slim[embedded-db] pinned, 127.0.0.1:8888', async () => {
-  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' } })
+  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' }, reranker: { provider: 'rrf' } })
   const p = await planLocal(c, probe(['uvx', 'docker'], 'python3.12', 'win32'))
   assert.equal(p.kind, 'venv'); assert.equal(p.basePython, 'python3.12')
   assert.equal(p.pkg, 'hindsight-api-slim[embedded-db]==1.1.0')
   assert.deepEqual(p.args, ['--host', '127.0.0.1', '--port', '8888'])
   assert.notEqual(p.python, p.basePython)
 })
+await ok('plan: default local channels select the full package (built-in models, no keys)', async () => {
+  const c = cfg({ setup: 'local' })
+  const p = await planLocal(c, probe(['uvx', 'docker'], 'python3.12'))
+  assert.equal(p.pkg, 'hindsight-api==1.1.0')
+  assert.equal(p.env.HINDSIGHT_API_EMBEDDINGS_PROVIDER ?? svcEnv(c).HINDSIGHT_API_EMBEDDINGS_PROVIDER, 'local')
+  assert.equal(svcEnv(c).HINDSIGHT_API_RERANKER_PROVIDER, 'local')
+})
 await ok('plan: falls back uvx -> pip -> docker -> none', async () => {
-  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' } })
+  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' }, reranker: { provider: 'rrf' } })
   const u = await planLocal(c, probe(['uvx', 'docker'])); assert.equal(u.runner, 'uvx'); assert.ok(u.args.includes('hindsight-api-slim[embedded-db]==1.1.0'))
   assert.equal((await planLocal(c, probe(['hindsight-api', 'docker']))).runner, 'pip')
   const d = await planLocal(c, probe(['docker'])); assert.equal(d.kind, 'docker'); assert.equal(d.image, 'ghcr.io/vectorize-io/hindsight:1.1.0-slim')
   const n = await planLocal(c, probe([], null, 'win32')); assert.equal(n.kind, 'none'); assert.match(n.reason, /winget|pip install/)
 })
 await ok('plan: explicit runner honoured', async () => {
-  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' }, service: { local: { runner: 'docker' } } })
+  const c = cfg({ setup: 'local', embedding: { provider: 'openai', api_key: 'k' }, reranker: { provider: 'rrf' }, service: { local: { runner: 'docker' } } })
   assert.equal((await planLocal(c, probe(['uvx', 'docker'], 'python3'))).kind, 'docker')
 })
 
