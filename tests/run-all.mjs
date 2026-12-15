@@ -32,6 +32,7 @@ const files = [
   'test-engineering-memory.mjs',
   'test-llm-fallback.mjs',
   'test-recall-split.mjs',
+  'test-openai3-pin.mjs',
   'test-integration.mjs',
   'test-e2e-banks.mjs'
 ]
