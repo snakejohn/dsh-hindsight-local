@@ -210,11 +210,13 @@ await ok('retry backoff doubles up to 10 min; repeated errors logged once', asyn
   await l.stop()
 })
 
-await ok('defaults: SiliconFlow bge-m3 / bge-reranker-v2-m3 / Xing4.0-29B; one key shared by host', () => {
-  const c = resolveConfig({ embedding: { api_key: 'sk-sf' } }, { env: {} }).config
-  assert.equal(c.embedding.provider, 'openai'); assert.equal(c.embedding.base_url, 'https://api.siliconflow.cn/v1'); assert.equal(c.embedding.model, 'BAAI/bge-m3')
-  assert.equal(c.reranker.provider, 'siliconflow'); assert.equal(c.reranker.model, 'BAAI/bge-reranker-v2-m3'); assert.equal(c.reranker.api_key, 'sk-sf')
-  assert.equal(c.llm.mode, 'follow'); assert.equal(c.llm.model, 'XingChenAGI/Xing4.0-29B'); assert.equal(c.llm.api_key, 'sk-sf')
+await ok('defaults: local embedding/reranker (no key required); hosted presets opt-in via panel', () => {
+  const c = resolveConfig({}, { env: {} }).config
+  assert.equal(c.embedding.provider, 'local'); assert.equal(c.embedding.base_url, ''); assert.equal(c.embedding.api_key, '')
+  assert.equal(c.reranker.provider, 'local'); assert.equal(c.reranker.base_url, '')
+  assert.equal(c.llm.mode, 'follow')
+  const hosted = resolveConfig({ embedding: { api_key: 'sk-sf', preset: 'siliconflow', base_url: 'https://api.siliconflow.cn/v1', provider: 'openai', model: 'BAAI/bge-m3' } }, { env: {} }).config
+  assert.equal(hosted.embedding.provider, 'openai'); assert.equal(hosted.embedding.model, 'BAAI/bge-m3')
   const c2 = resolveConfig({ embedding: { api_key: 'a' }, llm: { base_url: 'https://api.deepseek.com' } }, { env: {} }).config
   assert.equal(c2.llm.api_key, '')
 })
