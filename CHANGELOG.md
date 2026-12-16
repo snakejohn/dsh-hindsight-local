@@ -1,6 +1,6 @@
 # 更新日志
 
-## 未发布（dev）
+## v0.1.10 (2026-12-16)
 - 修复：从 2026-12-03 起，新装的本地记忆服务启动就退出（日志里 `Invalid timeout: expected a number, None, a tuple or httpx2.Timeout, got <class 'httpx.Timeout'>`）。原因是 Hindsight 1.x 依赖 `openai>=1.66.0`，新发布的 openai 3.x 改用了 httpx2。现在插件安装 Hindsight 1.x（venv 用 pip，uvx 加 `--with`）时固定 `openai<3`；已经装成 openai 3.x 的依赖环境，启动前会自动装回 2.x。用户自己在 `pip_extra_args` 里指定了 openai 版本时不改。状态页对这类启动失败给出中文说明。
 - 兼容：新增测试 dsh 0.2.3-alpha.3、0.2.3-alpha.4、0.3.0-alpha.1、0.3.0-rc.1、0.3.0-rc.2（当前 latest/next）。加载、DeepSeek 不可用时改用硅基流动免费模型、自动记住、新会话回忆、一句话问多件事的回忆、按工作区分库、设置页中文与保存后保留手写设置、状态页、从旧版插件（main）升级都通过，插件代码不需要为这些版本改动。这些版本需要 Node.js 24.22.3 及以上的 24.x，或 26.13.1 及以上。
 - 改进（工程开发记忆）：回忆时先把你这句话里的「答题格式要求」去掉再去检索——例如「请返回 JSON……」「用字段 value」「只使用记忆、不要猜测」「题号 Q01」、以及混进来的 `<memory-context>` 记忆块，只留下真正的问题。以前这些套话会被当成检索词，结果捞回一堆不相关的记忆（同一套工程题，带格式要求时只答对 1/27）。
