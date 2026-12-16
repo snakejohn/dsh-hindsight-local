@@ -88,6 +88,17 @@ else {
     assert.equal(plainConfig(s({})).recall?.top_n, undefined) // no defaults: the JSON file / patch stay authoritative
     assert.throws(() => s({ setup: 'bogus' }))
   })
+  await ok('schema: every DEFAULT_CONFIG key is declared, so a dsh panel save keeps hand-edited advanced keys', () => {
+    // dsh-settings re-projects the stored config onto declared fields on every save (projectForm).
+    const project = (node, v) => node.type === 'object' && v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(node.dict || {}).flatMap(([k, c]) => v[k] === undefined ? [] : [[k, project(c, v[k])]]))
+      : v
+    const s = buildConfigSchema(z)
+    const stored = { setup: 'local', service: { local: { port: 18931, venv_dir: '/v', database_url: 'pg0://dsh-hindsight:15431', install_timeout_ms: 5, pip_extra_args: ['--x'] }, env_extra: { A: '1' }, docker: { image: 'i' }, request_timeout_ms: 9 }, llm: { mode: 'follow', fallback: 'none' }, retain: { async: true } }
+    assert.deepEqual(project(s, stored), stored)
+    const out = plainConfig(s({ service: { local: { port: 1 } } }))
+    assert.equal(out.service.docker?.extra_args, undefined); assert.equal(out.service.env_extra, undefined) // no injected defaults
+  })
   await ok('index exports Config on the default runtime too', () => {
     assert.ok(Config); assert.equal(apply.Config, Config); assert.equal(apply.name, 'dsh-hindsight-memory')
   })

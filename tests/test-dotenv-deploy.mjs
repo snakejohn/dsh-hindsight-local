@@ -98,7 +98,7 @@ await ok('panel config (Volatile) → .env → child env: EMBEDDINGS_*/LLM_*/RER
   const runDir = join(root, 'home', '.dsh-hindsight', 'run')
   assert.equal(realpathSync(d.cwd), realpathSync(runDir))
   assert.ok(!realpathSync(d.cwd).startsWith(realpathSync(pluginRoot)))
-  assert.equal(readFileSync(join(runDir, '.env'), 'utf8'), readFileSync(join(pluginRoot, '.env'), 'utf8'))
+  assert.deepEqual(parseDotenv(readFileSync(join(runDir, '.env'), 'utf8')), parseDotenv(readFileSync(join(pluginRoot, '.env'), 'utf8')))
   assert.deepEqual(d.argv, ['--host', '127.0.0.1', '--port', '18555'])
   const file = parseDotenv(readFileSync(join(pluginRoot, '.env'), 'utf8'))
   assert.equal(file.HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY, 'sk-emb-123')
@@ -228,3 +228,14 @@ await ok('explainFailure covers the common Windows failures', () => {
 })
 
 console.log(`${passed} pass`)
+
+// hindsight-api loads the run-dir .env with override=True: a stale line persisted by an earlier run
+// (provider openai + Xing, no key) must not beat the launch env (follow → none / SiliconFlow fallback).
+{
+  const { runDirDotenv } = await import('../lib/lifecycle.js')
+  const file = { HINDSIGHT_API_LLM_PROVIDER: 'openai', HINDSIGHT_API_LLM_MODEL: 'XingChenAGI/Xing4.0-29B', HINDSIGHT_API_PORT: '18555', HINDSIGHT_API_LLM_TEMPERATURE: '0.2' }
+  const out = parseDotenv(runDirDotenv(file, { HINDSIGHT_API_LLM_PROVIDER: 'none', HINDSIGHT_API_PORT: '18555', HINDSIGHT_API_LLM_API_KEY: 'sk-transient' }))
+  assert.deepEqual(out, { HINDSIGHT_API_LLM_MODEL: 'XingChenAGI/Xing4.0-29B', HINDSIGHT_API_PORT: '18555', HINDSIGHT_API_LLM_TEMPERATURE: '0.2' })
+  console.log('PASS run-dir .env: lines the launch env overrides are left out; transient keys never written')
+}
+

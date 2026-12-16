@@ -60,6 +60,8 @@
           top_n: 6
           score_threshold: 0.25
         llm:
+          fallback: siliconflow   # follow 时 dsh 的模型用不了：siliconflow = 改用硅基流动免费模型 | none = 只保存原话
+          fallback_model: ''      # 留空 = Qwen/Qwen2.5-7B-Instruct（硅基流动免费）
           provider: ''
           base_url: ''
           api_key: ''
