@@ -8,6 +8,14 @@ npm test            # 全部测试（不需要真实密钥）
 
 密钥只通过环境变量传入，不要写进仓库、测试或日志。
 
+在有 dsh 和 pnpm 的环境可额外验证真实宿主（在临时配置中离线安装本地插件，跑 4 次 headless；对话模型和 Hindsight 都用回环模拟服务，不需要真实账号）：
+
+```bash
+DSH_TEST_CLI=/绝对路径/node_modules/@deepseek-ai/dsh/lib/bin.js node tests/test-dsh-headless.mjs
+```
+
+给 `npm test` 设置同一个 `DSH_TEST_CLI` 也会包含此项。若要测试真实 Hindsight，请另外把 `DSH_TEST_HINDSIGHT_URL` 指向**专用临时实例**：集成测试会建测试库并写入示例对话。未显式设置该变量时，两项真实后端测试都会跳过，不会连接本机的正式记忆库。
+
 ## 发版清单（按顺序）
 
 1. **改版本号**：`package.json` 的 `version`，并在 `CHANGELOG.md` 写好这一版的内容。

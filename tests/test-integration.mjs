@@ -1,19 +1,35 @@
 /**
  * Integration test against a real Hindsight server.
- * Defaults to http://127.0.0.1:8888; override with DSH_TEST_HINDSIGHT_URL.
- * The test SKIPs (exit 0) when no server answers, so `npm test` stays usable offline.
- * Run: node tests/test-integration.mjs
+ * Requires an explicit DSH_TEST_HINDSIGHT_URL pointing to a disposable instance.
+ * The test writes sample memories; do not point it at a real workspace's service.
+ * Run: DSH_TEST_HINDSIGHT_URL=http://127.0.0.1:18888 node tests/test-integration.mjs
  */
 import assert from 'node:assert/strict'
-import { HindsightClient } from '../lib/client.js'
-import { apply } from '../index.js'
-import { createFakeCtx } from './harness.mjs'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { isolateProcessEnv } from './isolated-env.mjs'
 
-const BASE_URL = process.env.DSH_TEST_HINDSIGHT_URL || 'http://127.0.0.1:8888'
+const BASE_URL = process.env.DSH_TEST_HINDSIGHT_URL?.trim().replace(/\/+$/, '')
+if (!BASE_URL) {
+  console.log('SKIP set DSH_TEST_HINDSIGHT_URL to a disposable Hindsight instance')
+  process.exit(0)
+}
+assert.match(BASE_URL, /^https?:\/\//i, 'test service URL must use HTTP(S)')
+const root = mkdtempSync(join(tmpdir(), 'hs-live-it-'))
+process.on('exit', () => rmSync(root, { recursive: true, force: true }))
+isolateProcessEnv(root)
+Object.assign(process.env, {
+  DSH_HINDSIGHT_SETUP: 'existing', DSH_HINDSIGHT_BASE_URL: BASE_URL,
+  DSH_HINDSIGHT_API_KEY: process.env.DSH_TEST_HINDSIGHT_KEY || ''
+})
+const { HindsightClient } = await import('../lib/client.js')
+const { apply } = await import('../index.js')
+const { createFakeCtx } = await import('./harness.mjs')
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const SUFFIX = `${Date.now().toString(36)}${process.pid.toString(36).slice(-4)}`
 
-const client = new HindsightClient({ baseUrl: BASE_URL, timeoutMs: 15000, logger: { debug: () => {}, info: () => {}, warn: () => {} } })
+const client = new HindsightClient({ baseUrl: BASE_URL, apiKey: process.env.DSH_HINDSIGHT_API_KEY, timeoutMs: 15000, logger: { debug: () => {}, info: () => {}, warn: () => {} } })
 
 const health = await client.health({ timeoutMs: 3000 })
 if (!health.ok) {
@@ -75,12 +91,14 @@ try {
 // Full plugin path against the real server: boot in attach mode, then run one step.
 const ctx = createFakeCtx({ services: { compaction: { compactRegion: async () => {} } } })
 const handle = apply(ctx, {
+  setup: 'existing',
   service: { mode: 'attach', base_url: BASE_URL, autostart: false, request_timeout_ms: 3000, health_timeout_ms: 2000 },
   bank: { name_template: `dsh-it-{slug}-{hash}` },
   logging: { level: 'debug' }
 })
 for (let i = 0; i < 40 && handle.runtime.service.state !== 'ready'; i += 1) await wait(100)
 assert.equal(handle.runtime.service.state, 'ready', 'plugin should attach to the running server')
+assert.equal(handle.runtime.service.baseUrl, BASE_URL, 'only the explicit test server is used')
 console.log(`PASS plugin boot: state=${handle.runtime.service.state} mode=${handle.runtime.service.launchMode}`)
 
 const sessionEvents = [
@@ -107,7 +125,7 @@ const sessionEvents = [
   }
 ]
 const session = {
-  header: { id: `it-session-${SUFFIX}`, cwd: '/tmp/dsh-memory-it-workspace' },
+  header: { id: `it-session-${SUFFIX}`, cwd: root },
   surface: { nodes: [1, 2] },
   snapshotEvents: () => sessionEvents,
   deriveMessages: () => []

@@ -4,14 +4,15 @@
  * Run: node tests/run-all.mjs
  */
 import { spawn } from 'node:child_process'
-import { mkdtempSync as mkdtempBackup } from 'node:fs'
-import { tmpdir as tmpdirBackup } from 'node:os'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { isolatedTestEnv } from './isolated-env.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const files = [
-  'test-timeline.mjs',
+  'test-timeline.mjs', 'test-recall-time-cache.mjs', 'test-attach-models.mjs',
   'test-keys-dotenv.mjs', 'test-env-backup.mjs',
   'test-retry-status.mjs',
   'test-nonascii-home.mjs',
@@ -34,16 +35,14 @@ const files = [
   'test-recall-split.mjs',
   'test-openai3-pin.mjs',
   'test-integration.mjs',
-  'test-e2e-banks.mjs'
+  'test-e2e-banks.mjs',
+  ...(process.env.DSH_TEST_CLI ? ['test-dsh-headless.mjs'] : [])
 ]
 
 function runOne(file) {
   return new Promise((resolve) => {
-    // Keep the plugin.env backup (lib/dotenv.js) out of the real home during tests.
-    const env = { ...process.env, DSH_HINDSIGHT_ENV_BACKUP: join(mkdtempBackup(join(tmpdirBackup(), 'hs-envbak-')), 'plugin.env') }
-    // Hermetic: real provider keys in the developer's shell must not reach tests (the follow-dsh
-    // fallback would otherwise find SILICONFLOW_API_KEY and probe the real API).
-    for (const k of ['SILICONFLOW_API_KEY', 'DEEPSEEK_API_KEY', 'TEST_LLM_API_KEY', 'TEST_LLM_BASE_URL', 'OPENAI_API_KEY']) delete env[k]
+    const root = mkdtempSync(join(tmpdir(), 'hs-suite-'))
+    const env = isolatedTestEnv(process.env, root)
     const child = spawn(process.execPath, [join(here, file)], { stdio: ['ignore', 'pipe', 'pipe'], env })
     let out = ''
     child.stdout.on('data', (chunk) => {
@@ -52,7 +51,10 @@ function runOne(file) {
     child.stderr.on('data', (chunk) => {
       out += chunk
     })
-    child.on('close', (code) => resolve({ file, code, out }))
+    child.on('close', (code) => {
+      rmSync(root, { recursive: true, force: true })
+      resolve({ file, code, out })
+    })
   })
 }
 

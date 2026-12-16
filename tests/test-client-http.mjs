@@ -172,4 +172,101 @@ function listen(handler) {
   }
 }
 
+// 8. Only a clear rejection of the new field may fall back to text-only recall.
+{
+  const window = { start: '2026-10-23T22:00:00.000Z', end: '2026-10-24T00:00:00.000Z' }
+  const request = { query: '昨早七点？（时间：2026-10-24 07:00）', temporal_window: window, budget: 'mid' }
+  const legacy = { detail: [{ loc: ['body', 'temporal_window'], type: 'extra_forbidden' }] }
+  const seen = []
+  let reject = null
+  const { server, base } = await listen(async (req, res) => {
+    let raw = ''
+    for await (const chunk of req) raw += chunk
+    const body = JSON.parse(raw)
+    seen.push(body)
+    res.setHeader('content-type', 'application/json')
+    const error = reject?.(body, seen.length, res)
+    if (error) {
+      res.statusCode = error.status
+      return res.end(JSON.stringify(error.body))
+    }
+    if (!res.headersSent) res.end(JSON.stringify({ results: [{ text: 'local fixture' }] }))
+  })
+  const client = new HindsightClient({ baseUrl: base })
+  try {
+    await client.recall('sample', request)
+    assert.deepEqual(seen.splice(0), [request], 'current API gets one request with the window')
+
+    for (const [status, errorBody] of [
+      [422, legacy],
+      [422, { detail: [{ loc: ['body', 'temporal_window'], type: 'value_error.extra' }] }],
+      [400, { detail: "Unknown field: 'temporal_window'" }],
+      [422, { detail: 'unknown recall fields temporal_window' }]
+    ]) {
+      reject = (body) => (body.temporal_window ? { status, body: errorBody } : null)
+      assert.deepEqual(await client.recall('sample', request), { results: [{ text: 'local fixture' }] })
+      assert.deepEqual(seen.splice(0), [request, { query: request.query, budget: request.budget }])
+      assert.deepEqual(request.temporal_window, window, 'the original request is unchanged')
+    }
+    console.log('PASS legacy validation retries once without temporal_window and preserves the query')
+
+    for (const [status, errorBody] of [
+      [401, legacy], [429, legacy], [503, legacy],
+      [400, { detail: 'invalid temporal_window' }],
+      [422, { detail: [{ loc: ['body', 'other'], type: 'extra_forbidden' }] }],
+      [422, { detail: [{ loc: ['body', 'temporal_window', 'start'], type: 'datetime_parsing' }] }],
+      [422, { detail: [...legacy.detail, { loc: ['body', 'budget'], type: 'enum' }] }]
+    ]) {
+      reject = () => ({ status, body: errorBody })
+      await assert.rejects(client.recall('sample', request), (error) => error instanceof HttpError && error.status === status)
+      assert.deepEqual(seen.splice(0), [request], 'unrelated errors must not retry')
+    }
+    reject = () => ({ status: 422, body: legacy })
+    await assert.rejects(client.recall('sample', { query: request.query }), (error) => error.status === 422)
+    assert.equal(seen.splice(0).length, 1, 'no fallback when no new field was sent')
+    await assert.rejects(client.recall('sample', request), (error) => error.status === 422)
+    assert.equal(seen.splice(0).length, 2, 'at most two HTTP calls even if the fallback fails')
+    console.log('PASS auth, rate limits, ordinary validation and repeated rejection are not retried')
+
+    reject = (_body, _count, res) => {
+      res.setHeader('content-type', 'application/json')
+      res.flushHeaders()
+      setTimeout(() => res.end('{}'), 250)
+    }
+    await assert.rejects(client.recall('sample', request, { timeoutMs: 40 }), (error) => error.name === 'TimeoutError')
+    assert.equal(seen.splice(0).length, 1, 'timeouts must not retry')
+    console.log('PASS a timed out recall does not issue a fallback')
+
+    const controller = new AbortController()
+    const pending = client.recall('sample', request, { timeoutMs: 1000, signal: controller.signal })
+    setTimeout(() => controller.abort(), 30)
+    await assert.rejects(pending, (error) => error.name === 'AbortError')
+    assert.ok(seen.length <= 1, 'cancelling does not issue a fallback')
+    console.log('PASS cancelling the recall does not issue a fallback')
+  } finally {
+    server.close()
+  }
+}
+
+// 9. A second call uses only the remaining time and the same cancellation signal.
+{
+  const seen = []
+  const signal = new AbortController().signal
+  const client = new HindsightClient({ baseUrl: 'http://127.0.0.1:0' })
+  client.call = async (path, options) => {
+    seen.push({ path, ...options })
+    if (seen.length === 1) {
+      await new Promise(resolve => setTimeout(resolve, 25))
+      throw new HttpError(422, 'unknown recall fields temporal_window', path, 'POST')
+    }
+    return { json: { results: [] } }
+  }
+  await client.recall('sample', { query: 'fixture', temporal_window: { start: 'fixture', end: 'fixture' } }, { timeoutMs: 1000, signal })
+  assert.equal(seen[0].timeoutMs, 1000)
+  assert.ok(seen[1].timeoutMs > 0 && seen[1].timeoutMs < 990)
+  assert.equal(seen[1].signal, signal)
+  assert.equal(seen[1].path, seen[0].path)
+  console.log('PASS fallback uses the remaining time budget and original cancellation signal')
+}
+
 console.log('\nclient/http tests passed')

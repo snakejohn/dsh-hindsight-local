@@ -10,13 +10,13 @@ const ALLOWED = {
   bank: ['name', 'mission', 'background', 'disposition', 'retain_mission', 'enable_reranking', 'reflect_mission', 'observations_mission', 'enable_observations', 'retain_extraction_mode', 'disposition_skepticism', 'disposition_literalism', 'disposition_empathy'],
   retain: ['items', 'async', 'document_tags', 'operation_id'],
   item: ['content', 'timestamp', 'context', 'metadata', 'document_id', 'entities', 'tags', 'observation_scopes', 'strategy', 'update_mode', 'attachments'],
-  recall: ['query', 'types', 'budget', 'max_tokens', 'trace', 'query_timestamp', 'include', 'tags', 'tags_match', 'tag_groups', 'min_scores', 'document_ids']
+  recall: ['query', 'types', 'budget', 'max_tokens', 'trace', 'query_timestamp', 'temporal_window', 'include', 'tags', 'tags_match', 'tag_groups', 'min_scores', 'document_ids']
 }
 const banks = new Map()
 const log = []
 const bad = (res, msg) => { res.writeHead(422, { 'content-type': 'application/json' }); res.end(JSON.stringify({ detail: msg })) }
 const extra = (obj, keys) => Object.keys(obj || {}).filter((k) => !keys.includes(k))
-export function createMock() {
+export function createMock({ legacyTemporalWindow = false } = {}) {
   return http.createServer(async (req, res) => {
     let raw = ''
     for await (const c of req) raw += c
@@ -60,6 +60,11 @@ export function createMock() {
     }
     if (m[3] && req.method === 'POST') {
       const e = extra(body, ALLOWED.recall); if (e.length) return bad(res, `unknown recall fields ${e}`)
+      if (body.temporal_window != null) {
+        if (legacyTemporalWindow) return bad(res, 'unknown recall fields temporal_window')
+        const { start, end } = body.temporal_window
+        if (!(Date.parse(start) <= Date.parse(end))) return bad(res, 'invalid temporal_window')
+      }
       if (body.budget && !['low', 'mid', 'high'].includes(body.budget)) return bad(res, 'budget')
       if (body.tags_match && !['any', 'all', 'any_strict', 'all_strict', 'exact'].includes(body.tags_match)) return bad(res, 'tags_match')
       const terms = String(body.query || '').toLowerCase().split(/[\s,，。?？]+/).filter(Boolean)

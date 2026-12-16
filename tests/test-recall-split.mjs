@@ -4,15 +4,21 @@
  * falls under the score floor. Each part is also recalled on its own and the results merged.
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { splitRecallQuery } from '../lib/engmem.js'
 import { formatRecallBlock, mergeRecallResponses, recallQueries } from '../lib/recall.js'
 import { resolveConfig } from '../lib/config.js'
 import { createMock, mockLog } from './mock-hindsight.mjs'
-import { createRuntime } from '../lib/runtime.js'
-import { buildSession, createFakeAgent, createFakeCtx } from './harness.mjs'
+
+import { isolateProcessEnv } from './isolated-env.mjs'
+
+const root = mkdtempSync(join(tmpdir(), 'hs-recall-it-'))
+process.on('exit', () => rmSync(root, { recursive: true, force: true }))
+isolateProcessEnv(root)
+const { createRuntime } = await import('../lib/runtime.js')
+const { buildSession, createFakeAgent, createFakeCtx } = await import('./harness.mjs')
 
 let pass = 0
 const ok = (m) => { pass++; console.log('ok -', m) }
@@ -71,7 +77,7 @@ await new Promise((r) => server.once('listening', r))
 const { runtime } = createRuntime({
   rawConfig: {
     service: { mode: 'attach', base_url: `http://127.0.0.1:${server.address().port}`, autostart: false },
-    retain: { state_dir: mkdtempSync(join(tmpdir(), 'hs-split-')), async: false },
+    retain: { state_dir: join(root, 'state'), async: false },
     recall: { cache_ms: 0 },
     prune: { enabled: false },
     backfill: { enabled: false },

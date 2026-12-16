@@ -6,9 +6,15 @@
  */
 import assert from 'node:assert/strict'
 import { createMock, mockLog } from './mock-hindsight.mjs'
-import { createRuntime } from '../lib/runtime.js'
-import { buildSession, createFakeAgent, createFakeCtx } from './harness.mjs'
-import { mkdtempSync } from 'node:fs'
+
+import { isolateProcessEnv } from './isolated-env.mjs'
+
+const root = mkdtempSync(join(tmpdir(), 'hs-recall-it-'))
+process.on('exit', () => rmSync(root, { recursive: true, force: true }))
+isolateProcessEnv(root)
+const { createRuntime } = await import('../lib/runtime.js')
+const { buildSession, createFakeAgent, createFakeCtx } = await import('./harness.mjs')
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -19,7 +25,7 @@ const { runtime } = createRuntime({
   rawConfig: {
     service: { mode: 'attach', base_url: base, autostart: false },
     time: { timezone: 'Asia/Hong_Kong' },
-    retain: { state_dir: mkdtempSync(join(tmpdir(), 'hs-tl-')), async: false },
+    retain: { state_dir: join(root, 'state'), async: false },
     prune: { enabled: false },
     backfill: { enabled: false },
     logging: { console: false }
@@ -60,6 +66,9 @@ runtime.now = () => new Date(T('15:00'))
 const block = await runtime.recallFor(agent, '我早上7点干了啥', 99)
 const recall = mockLog.filter((r) => r.url.endsWith('/recall')).at(-1).body
 assert.equal(recall.query_timestamp, '2026-10-24T15:00:00+08:00')
+assert.deepEqual(recall.temporal_window, {
+  start: '2026-10-23T22:00:00.000Z', end: '2026-10-24T00:00:00.000Z'
+}, '07:00 ±60min in Hong Kong spans two UTC dates')
 assert.match(recall.query, /时间：2026-10-24 07:00/)
 assert.match(recall.query, /检索范围 2026-10-2[23] 至 2026-10-2[45]/)
 assert.ok(!recall.min_scores, 'no double score floor')
